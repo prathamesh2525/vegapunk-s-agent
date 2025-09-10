@@ -11,8 +11,12 @@ body,
   height: 100%;
   width: 100%;
   font-family: "DM Sans", sans-serif;
-  @apply text-gray-500 bg-gradient-to-br from-blue-100 via-purple-100 to-pink-100;
+  background-color: #111827; /* dark background */
+  color: white;
 }
+
+
+
 
 /* Custom scrollbar for chat */
 .scrollbar-thin {
@@ -42,4 +46,24 @@ body,
 .animate-gradient {
   background-size: 200% 200%;
   animation: gradient 3s ease-in-out infinite;
+}
+
+/* Custom scrollbar styling */
+#chatbox > div.overflow-y-auto::-webkit-scrollbar {
+  width: 8px; /* thinner */
+}
+
+#chatbox > div.overflow-y-auto::-webkit-scrollbar-track {
+  background: rgba(31, 41, 55, 0.2); /* Tailwind gray-800 with opacity */
+  border-radius: 9999px; /* full rounded */
+}
+
+#chatbox > div.overflow-y-auto::-webkit-scrollbar-thumb {
+  background: rgba(99, 102, 241, 0.7); /* Tailwind indigo-500 with opacity */
+  border-radius: 9999px;
+  transition: background-color 0.3s ease;
+}
+
+#chatbox > div.overflow-y-auto::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 1); /* fully opaque on hover */
 }

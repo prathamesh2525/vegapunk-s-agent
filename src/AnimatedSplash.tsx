@@ -1,11 +1,33 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 
 const AnimatedSplash = ({ onFinish }: { onFinish: () => void }) => {
   const [progress, setProgress] = useState(0);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animationRef = useRef<number>();
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
-    // Progress simulation (0% to 100% over 3 seconds)
+    // Start playing the sound when component mounts
+    if (audioRef.current) {
+      audioRef.current.loop = true;
+      audioRef.current.volume = 0.3; // adjust volume
+      audioRef.current.play().catch(() => {
+        // Catch play promise errors (like user hasn't interacted yet)
+      });
+    }
+
+    return () => {
+      // Stop sound when component unmounts
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
+    };
+  }, []);
+
+  // Progress bar and finish timer
+  useEffect(() => {
     const duration = 3000;
     const steps = 100;
     const intervalTime = duration / steps;
@@ -20,8 +42,11 @@ const AnimatedSplash = ({ onFinish }: { onFinish: () => void }) => {
       });
     }, intervalTime);
 
-    // Trigger finish after full duration
     const timer = setTimeout(() => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
       onFinish();
     }, duration);
 
@@ -31,9 +56,71 @@ const AnimatedSplash = ({ onFinish }: { onFinish: () => void }) => {
     };
   }, [onFinish]);
 
+  // Starfield animation
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const w = (canvas.width = window.innerWidth);
+    const h = (canvas.height = window.innerHeight);
+
+    const stars = Array.from({ length: 8000 }, () => ({
+      x: (Math.random() - 0.5) * w,
+      y: (Math.random() - 0.5) * h,
+      z: Math.random() * w,
+    }));
+
+    const animate = () => {
+      if (!ctx) return;
+      ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = "#ffffff";
+
+      for (let i = 0; i < stars.length; i++) {
+        let star = stars[i];
+        star.z -= 4;
+
+        if (star.z <= 0) {
+          star.z = w;
+          star.x = (Math.random() - 0.5) * w;
+          star.y = (Math.random() - 0.5) * h;
+        }
+
+        const sx = (star.x / star.z) * w + w / 2;
+        const sy = (star.y / star.z) * h + h / 2;
+
+        const radius = Math.max(0, 1 - star.z / w) * 2;
+
+        ctx.beginPath();
+        ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      animationRef.current = requestAnimationFrame(animate);
+    };
+
+    animate();
+
+    return () => cancelAnimationFrame(animationRef.current!);
+  }, []);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black overflow-hidden">
-      {/* Background Gradient */}
+      {/* Audio element */}
+      <audio ref={audioRef} src="/space-ambient.mp3" />
+
+      {/* Canvas for stars */}
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 w-full h-full"
+        style={{ display: "block" }}
+      />
+
+      {/* Radial space background */}
       <motion.div
         className="absolute inset-0"
         style={{
@@ -44,7 +131,7 @@ const AnimatedSplash = ({ onFinish }: { onFinish: () => void }) => {
         transition={{ duration: 1.5 }}
       />
 
-      {/* Floating particles */}
+      {/* Floating soft particles (space dust) */}
       {[...Array(30)].map((_, i) => (
         <motion.div
           key={i}
@@ -68,7 +155,7 @@ const AnimatedSplash = ({ onFinish }: { onFinish: () => void }) => {
         />
       ))}
 
-      {/* Glowing Circle with Dynamic Text */}
+      {/* Glowing orb with title */}
       <motion.div
         className="relative z-10 flex items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 via-fuchsia-600 to-pink-500 shadow-2xl border-[3px] border-white/20 px-10 py-8"
         animate={{
@@ -115,7 +202,7 @@ const AnimatedSplash = ({ onFinish }: { onFinish: () => void }) => {
         Navigating the Depths of Intelligence...
       </motion.h2>
 
-      {/* Progress Percentage */}
+      {/* Loading % */}
       <motion.div
         className="absolute bottom-10 text-white text-sm font-mono tracking-wide"
         initial={{ opacity: 0 }}
